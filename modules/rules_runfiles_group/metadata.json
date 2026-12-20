@@ -12,7 +12,8 @@
     "github:bazel-contrib/rules_runfiles_group"
   ],
   "versions": [
-    "99.0.0-dev.20261220.2.9d70405"
+    "99.0.0-dev.20261220.2.9d70405",
+    "99.0.0-dev.20261220.3.e7003c0"
   ],
   "yanked_versions": {}
 }

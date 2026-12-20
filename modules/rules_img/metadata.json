@@ -12,7 +12,8 @@
     "github:bazel-contrib/rules_img"
   ],
   "versions": [
-    "99.0.0-dev.20261220.2.01ed6e1"
+    "99.0.0-dev.20261220.2.01ed6e1",
+    "99.0.0-dev.20261220.3.8b2289f"
   ],
   "yanked_versions": {}
 }
