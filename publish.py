@@ -10,9 +10,11 @@ from pathlib import Path, PurePosixPath
 import re
 import subprocess
 import tarfile
+import time
 
 REMOTE = "https://github.com/malt3/registry.git"
 RAW = "https://raw.githubusercontent.com/malt3/registry"
+PAGES = "https://malt3.github.io/registry"
 ROOT = Path(__file__).resolve().parent
 RRG, IMG = "rules_runfiles_group", "rules_img"
 # Reviewed prebuilt tool inputs. A change to img_tool requires a new lock and review.
@@ -166,15 +168,23 @@ def main():
         git("push", REMOTE, "HEAD:refs/heads/main")
     if args.verify or args.publish:
         registry = RAW + "/" + git("rev-parse", "HEAD")
+        files = [ROOT / "bazel_registry.json"]
         for _, entry, metadata, _, _ in pending:
-            for f in [metadata, entry/"MODULE.bazel", entry/"source.json", entry/"revision.txt"]:
-                verify[registry + "/" + str(f.relative_to(ROOT))] = f.read_bytes()
-        verify[registry + "/bazel_registry.json"] = (ROOT/"bazel_registry.json").read_bytes()
+            files.extend([entry/"MODULE.bazel", entry/"source.json", entry/"revision.txt", metadata])
+        for base in (registry, PAGES):
+            for f in files:
+                verify[base + "/" + str(f.relative_to(ROOT))] = f.read_bytes()
+        # Pages builds asynchronously. A CDN may serve old metadata with HTTP 200.
+        deadline = time.monotonic() + 150
         for url, data in verify.items():
-            received = subprocess.check_output(["curl", "-q", "-fsSL", "--retry", "4",
-                                                "--retry-all-errors", "--max-time", "45", url])
-            check(received == data, "Public bytes differ: " + url)
-        print("Verified", registry)
+            while True:
+                got = subprocess.run(["curl", "-q", "-fsSL", "--max-time", "45", url],
+                                     stdout=subprocess.PIPE)
+                if got.returncode == 0 and got.stdout == data:
+                    break
+                check(time.monotonic() < deadline, "Check public bytes or retry --verify: " + url)
+                time.sleep(8)
+        print("Verified", PAGES, "and", registry)
     elif not archives and not index:
         print("Already indexed, identical bytes")
 
