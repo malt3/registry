@@ -1,0 +1,10 @@
+module(
+    name = "rules_runfiles_group",
+    version = "99.0.0-dev.20261221.3.89a3ca3",
+)
+
+bazel_dep(name = "bazel_skylib", version = "1.7.1")
+bazel_dep(name = "bazel_features", version = "1.51.0")
+
+# Exercises Bazel's native empty-files supplier in the strict analysis test.
+bazel_dep(name = "rules_python", version = "2.4.6", dev_dependency = True)
